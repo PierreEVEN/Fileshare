@@ -90,7 +90,7 @@ impl AsyncDirectoryZip {
         // zip64 extra field
         if is_zip64 {
             let header_id = 0x0001u16.to_le_bytes();
-            let data_size = 24u16.to_le_bytes();
+            let data_size = 16u16.to_le_bytes();
             let uncompressed_size = 0u64.to_le_bytes();
             let compressed_size = 0u64.to_le_bytes();
 
@@ -149,7 +149,7 @@ impl AsyncDirectoryZip {
         item_name.remove(0);
         if item.directory.is_some() { item_name += "/" };
 
-        let enable_data_descriptor = 0x08u16;
+        let enable_data_descriptor = 0x08u16 | 0x0800;
 
         let signature = 0x02014b50u32.to_le_bytes();
         let version = if is_zip64 { 0x032Du16 } else { 0x03Fu16 }.to_le_bytes();
@@ -166,7 +166,7 @@ impl AsyncDirectoryZip {
         let file_comment_length = 0u16.to_le_bytes();
         let disk_number = 0u16.to_le_bytes();
         let internal_file_attributes = 0u16.to_le_bytes();
-        let external_file_attributes = 0u32.to_le_bytes();
+        let external_file_attributes = if item.directory.is_some() { (0o040755u32 << 16) | 0x10 } else { 0o100644u32 << 16 }.to_le_bytes();
         let relative_offset = if is_zip64 { 0xFFFFFFFFu32 } else { start as u32 }.to_le_bytes(); // Should stay at 0 for ZIP64
         let file_name = item_name.as_bytes();
 
