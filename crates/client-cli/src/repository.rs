@@ -19,12 +19,6 @@ use tokio_util::io::ReaderStream;
 use types::enc_string::EncString;
 use types::item::CreateDirectoryParams;
 
-#[derive(Serialize, Deserialize, Debug, Clone)]
-struct AuthToken {
-    token: String,
-    expiration_date: u64,
-}
-
 #[derive(Serialize, Deserialize, Default)]
 pub struct Repository {
     #[serde(default = "empty_connection")]
