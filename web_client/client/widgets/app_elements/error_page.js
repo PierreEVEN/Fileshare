@@ -25,9 +25,13 @@ class ErrorPage extends AppWidget {
         let message = error.message.split(":");
         if (message.length > 0 && !isNaN(message[0])) {
             message = message.slice(1).join(":");
-        } else message.join(":")
+        } else message = message.join(":")
 
-        this.innerHTML = `<h1>⚠️ Error ${code} ⚠️</h1><h2>${message}</h2>`
+        const title = document.createElement('h1');
+        title.textContent = `⚠️ Error ${code} ⚠️`;
+        const description = document.createElement('h2');
+        description.textContent = message;
+        this.replaceChildren(title, description);
 
         if (error.code === '403 Forbidden' && !this.get_app().state.connected_user()) {
             Authentication.login(this.get_app());

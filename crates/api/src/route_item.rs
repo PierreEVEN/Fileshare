@@ -467,6 +467,7 @@ async fn preview(State(ctx): State<Arc<AppCtx>>, Path(id): Path<DatabaseId>, req
                         let headers = [
                             (header::CACHE_CONTROL, "max-age=604800".to_string()),
                             (header::CONTENT_TYPE, file.mimetype.plain()?.clone()),
+                            (header::CONTENT_SECURITY_POLICY, "script-src 'none'".to_string()),
                             (header::CONTENT_DISPOSITION, format!("inline; filename=\"{}\"", item.name.encoded()))
                         ];
                         Ok((headers, body).into_response())
@@ -597,6 +598,7 @@ async fn copy(State(ctx): State<Arc<AppCtx>>, request: Request) -> Result<impl I
     for item in data.items {
         let mut item = DbItem::from_id(&ctx.database, &item, Trash::No).await?;
         if !permissions.view_item(&ctx.database, &item).await?.granted() { continue; }
+        if data.remove_sources && !permissions.edit_item(&ctx.database, &item).await?.granted() { continue; }
 
         if let Some(parent_dir) = &destination_directory {
             item.parent_item = Some(parent_dir.id().clone());

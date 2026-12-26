@@ -102,10 +102,6 @@ impl DbItem {
             repository_req += format!("({req})").as_str();
         }
 
-        let name = if let Some(name) = filter.name {
-            format!("LOWER(name) LIKE '%' || LOWER('{name}') || '%' AND")
-        } else { String::new() };
-
         let before = if let Some(before) = filter.before {
             format!("timestamp <= {before} AND")
         } else { String::new() };
@@ -120,10 +116,6 @@ impl DbItem {
 
         let min_size = if let Some(min_size) = filter.min_size {
             format!("size >= {min_size} AND")
-        } else { String::new() };
-
-        let mimetype = if let Some(mimetype) = filter.mime_type {
-            format!("LOWER(mimetype) LIKE '%' || LOWER('{}') || '%' AND", mimetype.encoded())
         } else { String::new() };
 
         let owners = if let Some(owners) = filter.owners {
@@ -142,12 +134,12 @@ impl DbItem {
         } else { String::new() };
 
         let start = SystemTime::now();
-        info!("Filtered query : \"({repository_req}) AND {name} {before} {after} {max_size} {min_size} {mimetype} {owners} TRUE\"");
+        info!("Filtered query : \"({repository_req}) AND {before} {after} {max_size} {min_size} {owners} TRUE\" (name: {:?}, mimetype: {:?})", filter.name, filter.mime_type);
 
-        let result = query_objects!(&db, Item, format!("SELECT * FROM SCHEMA_NAME.item_full_view WHERE ({repository_req}) AND {name} {before} {after} {max_size} {min_size} {mimetype} {owners} TRUE"));
+        let result = query_objects!(&db, Item, format!("SELECT * FROM SCHEMA_NAME.item_full_view WHERE ({repository_req}) AND ($1::text IS NULL OR STRPOS(LOWER(name), LOWER($1::text)) > 0) AND ($2::text IS NULL OR STRPOS(LOWER(mimetype), LOWER($2::text)) > 0) AND {before} {after} {max_size} {min_size} {owners} TRUE"), filter.name, filter.mime_type);
         let elapsed = SystemTime::now().duration_since(start)?.as_secs_f64();
         if elapsed > 0.5 {
-            warn!("Long query : \"({repository_req}) AND {name} {before} {after} {max_size} {min_size} {mimetype} {owners} is_regular_file\" in {}s", elapsed);
+            warn!("Long query : \"({repository_req}) AND {before} {after} {max_size} {min_size} {owners} TRUE\" (name: {:?}, mimetype: {:?}) in {}s", filter.name, filter.mime_type, elapsed);
         }
 
         Ok(result)

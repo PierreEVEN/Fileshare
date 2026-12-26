@@ -296,7 +296,7 @@ async fn print_request_response(State(ctx): State<Arc<AppCtx>>, req: Request<Bod
                 };
 
                 let index_data = index_data.replace(r#"data-app_config='{}'"#, format!(r##"data-app_config='{}'"##, match serde_json::to_string(&infos) {
-                    Ok(data) => { data.replace("'", "&apos;") }
+                    Ok(data) => { client_web::escape_html(data) }
                     Err(err) => { return Err(ServerError::msg(StatusCode::INTERNAL_SERVER_ERROR, err.to_string())) }
                 }).as_str());
 

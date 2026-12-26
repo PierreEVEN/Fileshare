@@ -89,7 +89,9 @@ impl Permissions {
     }
 
     pub async fn edit_repository(&self, db: &Database, repository: &Repository) -> Result<PermissionResult, ServerError> {
-        self.view_repository(db, repository).await?.granted();
+        if !self.view_repository(db, repository).await?.granted() {
+            return Ok(PermissionResult::Denied);
+        }
         Ok(if let Some(user) = &*self.request_context.connected_user().await {
             if repository.owner == *user.id() {
                 PermissionResult::Granted
@@ -107,7 +109,9 @@ impl Permissions {
     }
 
     pub async fn upload_to_repository(&self, db: &Database, repository: &Repository) -> Result<PermissionResult, ServerError> {
-        self.view_repository(db, repository).await?.granted();
+        if !self.view_repository(db, repository).await?.granted() {
+            return Ok(PermissionResult::Denied);
+        }
         Ok(if let Some(user) = &*self.request_context.connected_user().await {
             if repository.owner == *user.id() || repository.allow_visitor_upload {
                 PermissionResult::Granted
@@ -130,7 +134,9 @@ impl Permissions {
     }
 
     pub async fn edit_item(&self, db: &Database, item: &Item) -> Result<PermissionResult, ServerError> {
-        self.view_item(db, item).await?.granted();
+        if !self.view_item(db, item).await?.granted() {
+            return Ok(PermissionResult::Denied);
+        }
         if self.edit_repository(db, &DbRepository::from_id(db, &item.repository).await?).await?.granted() {
             return Ok(PermissionResult::Granted)
         }
@@ -146,7 +152,9 @@ impl Permissions {
     }
 
     pub async fn upload_to_directory(&self, db: &Database, item: &Item) -> Result<PermissionResult, ServerError> {
-        self.view_item(db, item).await?.granted();
+        if !self.view_item(db, item).await?.granted() {
+            return Ok(PermissionResult::Denied);
+        }
         if self.upload_to_repository(db, &DbRepository::from_id(db, &item.repository).await?).await?.granted() {
             return Ok(PermissionResult::Granted)
         }

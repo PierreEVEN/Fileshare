@@ -129,11 +129,13 @@ impl UploadContext {
             };
 
             // Parse headers and create upload
-            let upload = self.new_upload_from_headers(id, headers, connected_user.id().clone(), &self.temp_directory).await?;
+            let mut upload = self.new_upload_from_headers(id, headers, connected_user.id().clone(), &self.temp_directory).await?;
 
             // Check permissions
             if let Some(parent) = &upload.item.parent_item {
-                permissions.upload_to_directory(db, &DbItem::from_id(&db, parent, Both).await?).await?.require()?;
+                let parent = DbItem::from_id(db, parent, Both).await?;
+                permissions.upload_to_directory(db, &parent).await?.require()?;
+                upload.item.repository = parent.repository.clone();
             } else {
                 permissions.upload_to_repository(&db, &DbRepository::from_id(&db, &upload.item.repository).await?).await?.require()?;
             }
